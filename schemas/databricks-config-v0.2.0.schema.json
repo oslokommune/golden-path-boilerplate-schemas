@@ -1,0 +1,40 @@
+{
+  "$id": "databricks-config-v0.2.0",
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "type": "object",
+  "properties": {
+    "AwsRegion": {
+      "type": "string",
+      "description": "The AWS region of the workspace and the landing zone.",
+      "default": "eu-west-1"
+    },
+    "CatalogPrefix": {
+      "type": "string",
+      "description": "The prefix of the team's catalogs. The catalogs are `\u003cCatalogPrefix\u003e_\u003cenvironment\u003e_\u003ccolour\u003e`, for example `dig_test_dev_green`. The platform team creates them in padda-iac. Default: the team's name with `-` replaced by `_`, the way padda-iac names catalogs. Only set it if the team's catalogs are named differently.\n",
+      "default": "{{ .Team | replace \"-\" \"_\" }}"
+    },
+    "Environments": {
+      "type": "object",
+      "description": "One block per environment (`dev`, `stage`, `prod`), with the platform's values from padda-iac.\nWritten into `services/__gp_config.tf`. See `package-config-default.yml` for an example.\n\nValues per environment:\n- `AwsAccountId`: the platform's AWS account. Write it in quotes.\n- `DatabricksHost`: the URL of the workspace.\n- `PullRequest`: what pull requests log in with. `DatabricksClientId` (the service principal\n  for pull requests, read only) and `AwsRoleArn` (the AWS role that reads the state).\n- `Deploy`: what deploys log in with. `DatabricksClientId` (the deploy service principal) and\n  `AwsRoleArn` (the AWS role that reads and writes the state).\n\nOptional per environment:\n- `TfStateBucket`: the bucket for the Terraform state, only when it has another name than\n  `databricks-selfservice-team-config-\u003cAwsAccountId\u003e`. The state file is\n  `\u003cTeam\u003e/\u003cenvironment\u003e/terraform.tfstate` in it.\n- `Groups`: the team's groups in the workspace, as a list of full group names, e.g.\n  `\u003cTeam\u003e_WORKSPACE_ADMINS`. The default is the three standard groups:\n  `\u003cTeam\u003e_WORKSPACE_ADMINS`, `\u003cTeam\u003e_DATAANALYTIKERE` and `\u003cTeam\u003e_DATAANSVARLIGE`.\n  Terraform looks the group IDs up by name.\n- `LandingZone`: `WorkspaceName` and `BucketArn` of the workspace's landing zone. Only needed\n  when `UseDataSources` is on. `PermissionsBoundaryArn` is optional: the default is the\n  policy padda-iac creates, `\u003cWorkspaceName\u003e-landing-zone-sender-boundary`.\n\nSettings per environment, all optional and `true` by default:\n- `UseGroups`: manage group members and workspace access from `workspace/groups.yml`.\n- `UseSchemas`: manage schemas, volumes and grants from `schemas.yml` and `volumes.yml`.\n- `UseDataSources`: manage sender roles from `workspace/data_sources.yml`.\n\nA part that is off in every environment gets no YAML files. Turning a setting off in an\nenvironment removes what that part created there, at the next deploy. With `UseGroups` off,\ngive grants to emails or service principals, not to groups.\n",
+      "default": {}
+    },
+    "GithubTeam": {
+      "type": "string",
+      "description": "The GitHub team that reviews changes to the team's own files, as `\u003corganization\u003e/\u003cteam\u003e`, without `@`. Used in `.github/CODEOWNERS`.\n"
+    },
+    "PlatformGithubTeam": {
+      "type": "string",
+      "description": "The GitHub team that reviews changes to the platform's files (Terraform, workflows, `package-config.yml`), as `\u003corganization\u003e/\u003cteam\u003e`, without `@`. Used in `.github/CODEOWNERS`.\n",
+      "default": "oslokommune/dataspeilet"
+    },
+    "Team": {
+      "type": "string",
+      "description": "The team's name, e.g. `dig-test`. This is the team (`Org` in padda-iac), not the workspace. It is used in the path of the Terraform state, the README and the example grants, where the team's groups are written as `\u003cTeam\u003e_WORKSPACE_ADMINS`, `\u003cTeam\u003e_DATAANALYTIKERE` and `\u003cTeam\u003e_DATAANSVARLIGE`.\n"
+    },
+    "TerraformVersion": {
+      "type": "string",
+      "description": "The version of Terraform to use.",
+      "default": "\u003e= 1.10.0, \u003c 2.0.0"
+    }
+  }
+}
