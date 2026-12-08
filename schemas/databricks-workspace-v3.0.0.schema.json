@@ -1,0 +1,250 @@
+{
+  "$id": "databricks-workspace-v3.0.0",
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "type": "object",
+  "properties": {
+    "AssumeRoleDataSources": {
+      "type": "object",
+      "description": "Data sources that upload to the landing zone by assuming a cross-account role (no long-lived access key). Map keyed by organization name. Fields per entry: - TrustedPrincipalArns: AWS principal ARNs allowed to assume the role - ExternalId: external ID agreed with the team, required in the role trust policy - Colors: (Optional) confidentiality colors to grant upload prefixes for (defaults to green, yellow and red) - ExpirationDays: (Optional) number of days after upload that the data source's objects expire, as for DataSources\n",
+      "default": {}
+    },
+    "Catalogues": {
+      "type": "array",
+      "description": "List of databricks catalogues to create. Each catalogue will be created as a separate Terraform module. The catalog naming convention will be: {Org}_{Env}_{Confidentiality} (e.g., \"myteam_dev_green\") for standard catalogs or {Org}_{Env}_utils for the utils catalog. Fields: - Org: The organization or team name for the catalog - Env: The environment (e.g., dev, test, prod) - CatalogType: (Optional) Catalog type. Use \"standard\" (default) or \"utils\" for the shared utils catalog - Confidentiality: The data confidentiality level (e.g., green, yellow, red). Required unless CatalogType is \"utils\" - Comment: (Optional) A description for the catalog - ExtraSchemas: (Optional) List of additional schema names to create in the catalog - ExtraSchemasComment: (Optional) A comment for the extra schemas - Schemas: (Optional) List of schemas the workspace creates in the catalog. Empty by default: a team creates its schemas from its config repository. A workspace made before version 3.0.0 has gold_default, silver_default, bronze_default, landing_default and analyst_default, and must list the ones it keeps. Terraform will try to delete a schema that is not in the list. Does nothing on the utils catalog\n",
+      "default": [
+        {
+          "CatalogType": "standard",
+          "Comment": "",
+          "Confidentiality": "",
+          "Env": "",
+          "ExtraSchemas": [],
+          "ExtraSchemasComment": "",
+          "Org": "",
+          "Schemas": []
+        }
+      ]
+    },
+    "CostProcess": {
+      "type": "string",
+      "description": "Cost-allocation process tag: General | Ingest | Transform | Query | Serve. Optional; empty = tag omitted.",
+      "default": ""
+    },
+    "CostTeam": {
+      "type": "string",
+      "description": "Cost-allocation team tag. Optional; empty = tag omitted.",
+      "default": ""
+    },
+    "DataSources": {
+      "type": "array",
+      "description": "Data sources to grant landing zone access to via IAM user access keys. Use for organizations that cannot assume a cross-account role. Each entry is either the data source name, or a map with the fields: - Name: the data source name - ExpirationDays: (Optional) number of days after upload that the data source's objects expire. Without it they are kept indefinitely. The bucket is versioned, so the data is permanently deleted 30 days after it expires.\n",
+      "default": []
+    },
+    "Databricks": {
+      "type": "object",
+      "description": "Core Databricks workspace settings.  Fields: - AccountID: Your Databricks account ID - AdminUserEmail: Email of the workspace admin user - Org: Organization or team identifier used for naming resources - WorkspaceName: Name of the Databricks workspace - NetworkConnectivityConfigID: (Optional) ID of an existing, shared network connectivity configuration to bind the workspace to. Databricks allows 10 NCCs per account per region, so workspaces without private endpoint rules share an account-level NCC. Leave empty to create a workspace-specific NCC - `ComputeMode`: (Optional) `HYBRID` (default) creates a workspace with a VPC for classic compute, where serverless compute can be used as well. `SERVERLESS` creates a serverless-only workspace: no VPC, VPC endpoints, root bucket or workspace KMS keys are created, and the root storage of the workspace is kept by Databricks instead of in your AWS account. It requires `IncludeCompute` to be `false`. Choose the mode when the workspace is created: changing it later makes Terraform replace the workspace\n",
+      "default": {
+        "AccountID": "",
+        "AdminUserEmail": "",
+        "ComputeMode": "HYBRID",
+        "NetworkConnectivityConfigID": "",
+        "Org": "",
+        "WorkspaceName": ""
+      },
+      "properties": {
+        "AccountID": {
+          "type": "string",
+          "default": ""
+        },
+        "AdminUserEmail": {
+          "type": "string",
+          "default": ""
+        },
+        "ComputeMode": {
+          "type": "string",
+          "default": "HYBRID"
+        },
+        "NetworkConnectivityConfigID": {
+          "type": "string",
+          "default": ""
+        },
+        "Org": {
+          "type": "string",
+          "default": ""
+        },
+        "WorkspaceName": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "AccountID",
+        "AdminUserEmail",
+        "Org",
+        "WorkspaceName",
+        "NetworkConnectivityConfigID",
+        "ComputeMode"
+      ]
+    },
+    "Databricks.AccountID": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": ""
+    },
+    "Databricks.AdminUserEmail": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": ""
+    },
+    "Databricks.ComputeMode": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": "HYBRID"
+    },
+    "Databricks.NetworkConnectivityConfigID": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": ""
+    },
+    "Databricks.Org": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": ""
+    },
+    "Databricks.WorkspaceName": {
+      "type": "string",
+      "description": "Override single parameter of Databricks",
+      "default": ""
+    },
+    "GithubOidcConfig": {
+      "type": "object",
+      "description": "GitHub OIDC settings. Required when IncludeGithubOidc is true, ignored otherwise. Set `BundleRepository`, `ConfigRepository` or both. Fields:\n  - BundleRepository: (Optional) name of the GitHub repository holding the Databricks Asset Bundles, without the organization prefix (the organization is always oslokommune).\n  - BundleRepositoryId: (Optional) numeric ID of the bundle repository (gh api repos/oslokommune/\u003crepo\u003e --jq .id). Needed for repositories created after July 2026, which use GitHub's new OIDC subject format. Leave empty for older repositories.\n  - `ConfigRepository`: (Optional) name of the team's config repository (template `databricks-config`), without the organization prefix. The team is `Databricks.Org`. The repository's deploy service principal gets rights on the team's catalogs in `Environment`, and its AWS roles on the team's Terraform state. With `IncludeLandingZone`, the deploy role can also create sender roles in the landing zone, limited by a permissions boundary.\n  - `ConfigRepositoryId`: (Optional) numeric ID of the config repository, as for `BundleRepositoryId`.\n  - Environment: the GitHub environment (dev, stage or prod)\n  - DeploySpAccountGroups: (Optional) Databricks account groups the deploy service principal joins.\n  - PrSpAccountGroups: (Optional) account groups the PR service principal joins.\n  - DeploySpWorkspaceGroups: (Optional) workspace-local groups the deploy service principal joins.\n  - PrSpWorkspaceGroups: (Optional) workspace-local groups the PR service principal joins.\nThe four group fields apply to the bundle repository's service principals. Note workspace-local groups are legacy in Databricks and cannot hold Unity Catalog grants; prefer the account-group fields above. See https://docs.databricks.com/aws/en/admin/users-groups/workspace-local-groups\n",
+      "default": {
+        "BundleRepository": "",
+        "BundleRepositoryId": "",
+        "ConfigRepository": "",
+        "ConfigRepositoryId": "",
+        "DeploySpAccountGroups": [],
+        "DeploySpWorkspaceGroups": [],
+        "Environment": "",
+        "PrSpAccountGroups": [],
+        "PrSpWorkspaceGroups": []
+      },
+      "properties": {
+        "BundleRepository": {
+          "type": "string",
+          "default": ""
+        },
+        "BundleRepositoryId": {
+          "type": "string",
+          "default": ""
+        },
+        "ConfigRepository": {
+          "type": "string",
+          "default": ""
+        },
+        "ConfigRepositoryId": {
+          "type": "string",
+          "default": ""
+        },
+        "DeploySpAccountGroups": {
+          "default": []
+        },
+        "DeploySpWorkspaceGroups": {
+          "default": []
+        },
+        "Environment": {
+          "type": "string",
+          "default": ""
+        },
+        "PrSpAccountGroups": {
+          "default": []
+        },
+        "PrSpWorkspaceGroups": {
+          "default": []
+        }
+      },
+      "required": [
+        "BundleRepositoryId",
+        "ConfigRepositoryId",
+        "Environment",
+        "PrSpAccountGroups",
+        "BundleRepository",
+        "ConfigRepository",
+        "DeploySpAccountGroups",
+        "DeploySpWorkspaceGroups",
+        "PrSpWorkspaceGroups"
+      ]
+    },
+    "GithubOidcConfig.BundleRepository": {
+      "type": "string",
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": ""
+    },
+    "GithubOidcConfig.BundleRepositoryId": {
+      "type": "string",
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": ""
+    },
+    "GithubOidcConfig.ConfigRepository": {
+      "type": "string",
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": ""
+    },
+    "GithubOidcConfig.ConfigRepositoryId": {
+      "type": "string",
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": ""
+    },
+    "GithubOidcConfig.DeploySpAccountGroups": {
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": []
+    },
+    "GithubOidcConfig.DeploySpWorkspaceGroups": {
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": []
+    },
+    "GithubOidcConfig.Environment": {
+      "type": "string",
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": ""
+    },
+    "GithubOidcConfig.PrSpAccountGroups": {
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": []
+    },
+    "GithubOidcConfig.PrSpWorkspaceGroups": {
+      "description": "Override single parameter of GithubOidcConfig",
+      "default": []
+    },
+    "IncludeCompute": {
+      "type": "boolean",
+      "description": "Include the Databricks compute module. Must be `false` when `Databricks.ComputeMode` is `SERVERLESS`, since the module creates classic clusters.",
+      "default": true
+    },
+    "IncludeGithubOidc": {
+      "type": "boolean",
+      "description": "Include GitHub OIDC CI/CD, so GitHub Actions can authenticate without any stored secret. For each repository set in GithubOidcConfig (a bundle repository for Databricks Asset Bundle deploys, a team's config repository, or both), creates a PR/deploy pair of Databricks service principals with federation policies, and AWS IAM roles trusting the account's GitHub OIDC provider. Only enable for a workspace that has such a repository. Requires GithubOidcConfig when true.\n",
+      "default": false
+    },
+    "IncludeLandingZone": {
+      "type": "boolean",
+      "description": "Include the Databricks landing zone module.",
+      "default": true
+    },
+    "LandingZoneAccessGrants": {
+      "type": "array",
+      "description": "Access grants for the landing zone module. Each entry has:\n- id: identifier for the grant\n- privileges: list of privilege strings\n",
+      "default": []
+    },
+    "S3EnforceSecureTransport": {
+      "type": "boolean",
+      "description": "Require HTTPS for all requests to S3 buckets created by this template.",
+      "default": true
+    },
+    "TerraformVersion": {
+      "type": "string",
+      "description": "The version of Terraform to use.",
+      "default": "\u003e= 1.10.0, \u003c 2.0.0"
+    }
+  }
+}
